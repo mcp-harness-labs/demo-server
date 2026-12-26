@@ -26,6 +26,7 @@ A removed tool shows as an opaque ID: its name no longer exists on the runner th
 | [`python/`](python) | The server in [`server.py`](python/server.py), with the official Python SDK. |
 | [`node/`](node) | The server in [`server.js`](node/server.js), with the official TypeScript SDK. |
 | `*/mcph.yaml` | How `mcph` starts the server, and the checks it runs (`builtin:core`). |
+| [`python/suite.yaml`](python/suite.yaml) | Eval tasks that a real agent runs against the Python server. |
 | `*/traces/orders.jsonl` | A recorded session, checked on every run. It is not recorded again by the workflow. |
 | [`.github/workflows/mcph.yml`](.github/workflows/mcph.yml) | Runs `mcph-action` for each server on pull requests and pushes to `main`. |
 
@@ -34,14 +35,72 @@ the GitHub runner and only redacted telemetry is uploaded; see
 [Privacy](https://github.com/mcp-harness-labs/mcph-action#privacy). `resolve-names: "true"` puts the real
 names back into the comment and check run, on the runner.
 
+## Evals
+
+The Python server also has an eval suite: Claude Haiku gets each task of [`suite.yaml`](python/suite.yaml)
+three times, with only this server's tools, and each run is checked for the tool it should call. The pull
+request report compares the results with those of `main`.
+
+To run evals in your own workflow:
+
+1. Add `agents:` and `eval:` to your `mcph.yaml`, as in [`python/mcph.yaml`](python/mcph.yaml), and write a
+   suite.
+2. Install the agent before `mcph-action`: `npm install -g @anthropic-ai/claude-code`.
+3. Set `run-evals: "true"` on the action and give it credentials: `ANTHROPIC_API_KEY`, or
+   `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token` to use a Claude subscription.
+
+Evals call a model on every run, so they cost money or subscription usage. Pull requests from forks get no
+secrets. The report shows eval results on [paid plans](https://mcph.cloud).
+
 ## Use it in your repository
 
-1. Copy the `mcph.yaml` of [Python](python/mcph.yaml) or [Node.js](node/mcph.yaml) and set `name`,
-   `command` and `args` to those of your server.
-2. Copy [`.github/workflows/mcph.yml`](.github/workflows/mcph.yml). Keep the setup steps your server needs,
-   and remove `trace-glob` until you have a trace.
-   - With one server, remove `strategy` and the `if` lines, set `config: mcph.yaml`, and adjust the paths.
-   - With several in one repository, list their folders in `matrix.server`.
+This is for a repository with one server.
+
+1. Copy the `mcph.yaml` of [Python](python/mcph.yaml) or [Node.js](node/mcph.yaml) to the root of your
+   repository, and set `name`, `command` and `args` to those of your server.
+2. Save this as `.github/workflows/mcph.yml`:
+
+   ```yaml
+   name: mcph
+
+   on:
+     pull_request:
+       branches: [main]
+     push:
+       branches: [main] # records the baseline
+
+   permissions:
+     contents: read
+     id-token: write # authenticates to api.mcph.cloud; there is no API key
+     pull-requests: write # the report comment
+     checks: write # the check run
+
+   jobs:
+     mcph:
+       runs-on: ubuntu-latest
+       steps:
+         - uses: actions/checkout@v5
+
+         # What your server needs to start. This is for Python.
+         - uses: actions/setup-python@v6
+           with:
+             python-version: "3.12"
+         - run: pip install -r requirements.txt
+         # For Node.js, use these two steps instead:
+         # - uses: actions/setup-node@v5
+         #   with:
+         #     node-version: "24"
+         # - run: npm ci
+
+         - uses: mcp-harness-labs/mcph-action@v1
+           with:
+             config: mcph.yaml
+             resolve-names: "true" # names instead of opaque IDs in the report
+             # trace-glob: traces/*.jsonl # when you have recorded traces
+           env:
+             MCPH_REDACTION_KEY: ${{ secrets.MCPH_REDACTION_KEY }}
+   ```
+
 3. Create a project key and save it as a repository secret:
 
    ```bash
@@ -49,6 +108,10 @@ names back into the comment and check run, on the runner.
    ```
 
 4. Merge to `main` to record the baseline, then open a pull request.
+
+With several servers in one repository, copy [this repository's workflow](.github/workflows/mcph.yml)
+instead: give each server a folder with its own `mcph.yaml`, list the folders in `matrix.server`, and
+adjust the setup steps.
 
 All inputs are listed in the [action's README](https://github.com/mcp-harness-labs/mcph-action#inputs).
 
@@ -62,6 +125,7 @@ python -m venv .venv && . .venv/bin/activate
 pip install mcph -r requirements.txt
 mcph doctor run
 mcph trace check traces/*.jsonl
+mcph eval run # needs Claude Code, signed in
 ```
 
 For the Node.js server, with `mcph` installed:

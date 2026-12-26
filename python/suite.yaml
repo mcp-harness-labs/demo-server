@@ -1,0 +1,10 @@
+# Run by a real agent against the server, so these call a model.
+tasks:
+  - id: order-status
+    prompt: What is the status of order 1042?
+    checks:
+      - expect_tools: [get_order]
+  - id: customer-orders
+    prompt: Which orders does the customer alice have?
+    checks:
+      - expect_tools: [list_orders]
