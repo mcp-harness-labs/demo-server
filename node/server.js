@@ -14,10 +14,10 @@ serveStdio(() => {
     "get_order",
     {
       description: "Look up an order by its id.",
-      inputSchema: z.object({ order_id: z.string() }),
+      inputSchema: z.object({ id: z.string() }),
       outputSchema: z.object({ result: z.string() }),
     },
-    async ({ order_id }) => text(`Order ${order_id}: shipped`),
+    async ({ id }) => text(`Order ${id}: shipped`),
   );
 
   server.registerTool(
@@ -28,16 +28,6 @@ serveStdio(() => {
       outputSchema: z.object({ result: z.array(z.string()) }),
     },
     async () => text(["1042", "1043"]),
-  );
-
-  server.registerTool(
-    "cancel_order",
-    {
-      description: "Cancel an order.",
-      inputSchema: z.object({ order_id: z.string() }),
-      outputSchema: z.object({ result: z.string() }),
-    },
-    async ({ order_id }) => text(`Order ${order_id}: cancelled`),
   );
 
   return server;
