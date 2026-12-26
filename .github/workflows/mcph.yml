@@ -46,7 +46,6 @@ jobs:
           resolve-names: "true"
           trace-glob: ${{ matrix.server }}/traces/*.jsonl
           run-evals: ${{ matrix.server == 'python' }} # calls a model
-          eval-args: --repeat 3
         env:
           MCPH_REDACTION_KEY: ${{ secrets.MCPH_REDACTION_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ matrix.server == 'python' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}

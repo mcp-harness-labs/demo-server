@@ -20,3 +20,4 @@ eval:
       path: suite.yaml
       target: orders
       runner: haiku
+      repeat: 3 # a model does not always answer the same way
