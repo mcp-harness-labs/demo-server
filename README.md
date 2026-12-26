@@ -36,12 +36,53 @@ names back into the comment and check run, on the runner.
 
 ## Use it in your repository
 
-1. Copy the `mcph.yaml` of [Python](python/mcph.yaml) or [Node.js](node/mcph.yaml) and set `name`,
-   `command` and `args` to those of your server.
-2. Copy [`.github/workflows/mcph.yml`](.github/workflows/mcph.yml). Keep the setup steps your server needs,
-   and remove `trace-glob` until you have a trace.
-   - With one server, remove `strategy` and the `if` lines, set `config: mcph.yaml`, and adjust the paths.
-   - With several in one repository, list their folders in `matrix.server`.
+This is for a repository with one server.
+
+1. Copy the `mcph.yaml` of [Python](python/mcph.yaml) or [Node.js](node/mcph.yaml) to the root of your
+   repository, and set `name`, `command` and `args` to those of your server.
+2. Save this as `.github/workflows/mcph.yml`:
+
+   ```yaml
+   name: mcph
+
+   on:
+     pull_request:
+       branches: [main]
+     push:
+       branches: [main] # records the baseline
+
+   permissions:
+     contents: read
+     id-token: write # authenticates to api.mcph.cloud; there is no API key
+     pull-requests: write # the report comment
+     checks: write # the check run
+
+   jobs:
+     mcph:
+       runs-on: ubuntu-latest
+       steps:
+         - uses: actions/checkout@v5
+
+         # What your server needs to start. This is for Python.
+         - uses: actions/setup-python@v6
+           with:
+             python-version: "3.12"
+         - run: pip install -r requirements.txt
+         # For Node.js, use these two steps instead:
+         # - uses: actions/setup-node@v5
+         #   with:
+         #     node-version: "24"
+         # - run: npm ci
+
+         - uses: mcp-harness-labs/mcph-action@v1
+           with:
+             config: mcph.yaml
+             resolve-names: "true" # names instead of opaque IDs in the report
+             # trace-glob: traces/*.jsonl # when you have recorded traces
+           env:
+             MCPH_REDACTION_KEY: ${{ secrets.MCPH_REDACTION_KEY }}
+   ```
+
 3. Create a project key and save it as a repository secret:
 
    ```bash
@@ -49,6 +90,10 @@ names back into the comment and check run, on the runner.
    ```
 
 4. Merge to `main` to record the baseline, then open a pull request.
+
+With several servers in one repository, copy [this repository's workflow](.github/workflows/mcph.yml)
+instead: give each server a folder with its own `mcph.yaml`, list the folders in `matrix.server`, and
+adjust the setup steps.
 
 All inputs are listed in the [action's README](https://github.com/mcp-harness-labs/mcph-action#inputs).
 
