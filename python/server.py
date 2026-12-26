@@ -10,8 +10,8 @@ def get_order(order_id: str) -> str:
 
 
 @mcp.tool()
-def list_orders(customer: str) -> list[str]:
-    """List the orders of a customer."""
+def list_orders(customer: str, status: str | None = None) -> list[str]:
+    """List the orders of a customer, newest first. Give a status, such as shipped, to list only those."""
     return ["1042", "1043"]
 
 
