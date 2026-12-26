@@ -16,6 +16,7 @@ They stay open on purpose. Each gets one report comment and one check run per se
 | [Compatible change](https://github.com/mcp-harness-labs/demo-server/pulls?q=is%3Apr+head%3Asample%2Fcompatible-change) | Python | A longer description and a new optional argument | ⚠️ Warnings, nothing breaking |
 | [Breaking change](https://github.com/mcp-harness-labs/demo-server/pulls?q=is%3Apr+head%3Asample%2Fbreaking-change) | Node.js | A renamed argument and a removed tool | ❌ Breaking, the check fails |
 | [New Doctor warning](https://github.com/mcp-harness-labs/demo-server/pulls?q=is%3Apr+head%3Asample%2Fdoctor-warning) | Python | A new tool whose name is not `snake_case` | ⚠️ One new Doctor warning |
+| [Eval regression](https://github.com/mcp-harness-labs/demo-server/pulls?q=is%3Apr+head%3Asample%2Feval-regression) | Python | A new tool that takes over the status questions from `get_order` | ❌ An eval regression, the check fails |
 
 A removed tool shows as an opaque ID: its name no longer exists on the runner that would replace it.
 
