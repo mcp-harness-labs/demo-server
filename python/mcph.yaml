@@ -7,3 +7,16 @@ servers:
     transport: stdio
     command: python
     args: ["server.py"]
+
+agents:
+  haiku:
+    preset: claude
+    model: haiku
+    max_budget_usd: 0.10 # per run
+
+eval:
+  suites:
+    - name: orders
+      path: suite.yaml
+      target: orders
+      runner: haiku
