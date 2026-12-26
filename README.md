@@ -26,6 +26,7 @@ A removed tool shows as an opaque ID: its name no longer exists on the runner th
 | [`python/`](python) | The server in [`server.py`](python/server.py), with the official Python SDK. |
 | [`node/`](node) | The server in [`server.js`](node/server.js), with the official TypeScript SDK. |
 | `*/mcph.yaml` | How `mcph` starts the server, and the checks it runs (`builtin:core`). |
+| [`python/suite.yaml`](python/suite.yaml) | Eval tasks that a real agent runs against the Python server. |
 | `*/traces/orders.jsonl` | A recorded session, checked on every run. It is not recorded again by the workflow. |
 | [`.github/workflows/mcph.yml`](.github/workflows/mcph.yml) | Runs `mcph-action` for each server on pull requests and pushes to `main`. |
 
@@ -33,6 +34,23 @@ A push to `main` stores a baseline for each `mcph.yaml`. A pull request is compa
 the GitHub runner and only redacted telemetry is uploaded; see
 [Privacy](https://github.com/mcp-harness-labs/mcph-action#privacy). `resolve-names: "true"` puts the real
 names back into the comment and check run, on the runner.
+
+## Evals
+
+The Python server also has an eval suite: Claude Haiku gets each task of [`suite.yaml`](python/suite.yaml)
+three times, with only this server's tools, and each run is checked for the tool it should call. The pull
+request report compares the results with those of `main`.
+
+To run evals in your own workflow:
+
+1. Add `agents:` and `eval:` to your `mcph.yaml`, as in [`python/mcph.yaml`](python/mcph.yaml), and write a
+   suite.
+2. Install the agent before `mcph-action`: `npm install -g @anthropic-ai/claude-code`.
+3. Set `run-evals: "true"` on the action and give it credentials: `ANTHROPIC_API_KEY`, or
+   `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token` to use a Claude subscription.
+
+Evals call a model on every run, so they cost money or subscription usage. Pull requests from forks get no
+secrets. The report shows eval results on [paid plans](https://mcph.cloud).
 
 ## Use it in your repository
 
@@ -107,6 +125,7 @@ python -m venv .venv && . .venv/bin/activate
 pip install mcph -r requirements.txt
 mcph doctor run
 mcph trace check traces/*.jsonl
+mcph eval run # needs Claude Code, signed in
 ```
 
 For the Node.js server, with `mcph` installed:
