@@ -36,10 +36,16 @@ jobs:
       - if: matrix.server == 'node'
         run: npm ci --prefix node
 
+      # The agent that the evals of the Python server run.
+      - if: matrix.server == 'python'
+        run: npm install -g @anthropic-ai/claude-code
+
       - uses: mcp-harness-labs/mcph-action@v1
         with:
           config: ${{ matrix.server }}/mcph.yaml # each path has its own baseline and comment
           resolve-names: "true"
           trace-glob: ${{ matrix.server }}/traces/*.jsonl
+          run-evals: ${{ matrix.server == 'python' }} # calls a model
         env:
           MCPH_REDACTION_KEY: ${{ secrets.MCPH_REDACTION_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ matrix.server == 'python' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
