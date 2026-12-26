@@ -15,16 +15,31 @@ permissions:
 jobs:
   mcph:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # report every server, also when another one fails
+      matrix:
+        server: [python, node]
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+
+      # What each server needs to start.
+      - if: matrix.server == 'python'
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt # whatever your server needs to start
+      - if: matrix.server == 'python'
+        run: pip install -r python/requirements.txt
+      - if: matrix.server == 'node'
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - if: matrix.server == 'node'
+        run: npm ci --prefix node
+
       - uses: mcp-harness-labs/mcph-action@v1
         with:
-          config: mcph.yaml
+          config: ${{ matrix.server }}/mcph.yaml # each path has its own baseline and comment
           resolve-names: "true"
-          trace-glob: traces/*.jsonl
+          trace-glob: ${{ matrix.server }}/traces/*.jsonl
         env:
           MCPH_REDACTION_KEY: ${{ secrets.MCPH_REDACTION_KEY }}
