@@ -1,0 +1,30 @@
+name: mcph
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main] # records the baseline
+
+permissions:
+  contents: read
+  id-token: write # authenticates to api.mcph.cloud; there is no API key
+  pull-requests: write # the report comment
+  checks: write # the check run
+
+jobs:
+  mcph:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt # whatever your server needs to start
+      - uses: mcp-harness-labs/mcph-action@v1
+        with:
+          config: mcph.yaml
+          resolve-names: "true"
+          trace-glob: traces/*.jsonl
+        env:
+          MCPH_REDACTION_KEY: ${{ secrets.MCPH_REDACTION_KEY }}
